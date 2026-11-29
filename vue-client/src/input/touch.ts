@@ -184,6 +184,9 @@ export function getWheelAngle() {
 /** Flick with momentum toggle. */
 export const wheelFlick = storedChoice("touchWheelFlick", ["off", "on"] as const, "off")
 
+/** Which side the wheel sits on. The pedals and gear pill take the other side, in mirror order. */
+export const touchLayout = storedChoice("touchLayout", ["wheel-left", "wheel-right"] as const, "wheel-left")
+
 // ----------------------------------------------------
 // #region MARK: Centering target and haptic tap (plan C)
 // ----------------------------------------------------
