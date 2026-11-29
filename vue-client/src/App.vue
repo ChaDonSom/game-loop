@@ -3,7 +3,7 @@ import Datagrams from "@/components/Datagrams.vue"
 import TouchControls from "@/components/TouchControls.vue"
 import { worldMismatch } from "@/store/network"
 import { cycleQuality, qualityLevel, qualityOverridden, qualitySetting } from "@/three/quality"
-import { touchVisible, wheelFlick, wheelLockSetting } from "@/input/touch"
+import { touchLayout, touchVisible, wheelFlick, wheelLockSetting } from "@/input/touch"
 import { canFlip, requestFlip } from "@/input/flip"
 import { applyOrientation, canLockOrientation, isInstalledApp, orientationChoice, toggleOrientation } from "@/orientation"
 import { onBeforeUnmount, onMounted, ref } from "vue"
@@ -52,6 +52,10 @@ const flick = wheelFlick.value
 const lockDeg = wheelLockSetting.value
 function toggleFlick() {
   wheelFlick.set(flick.value === "on" ? "off" : "on")
+}
+const layout = touchLayout.value
+function toggleLayout() {
+  touchLayout.set(layout.value === "wheel-left" ? "wheel-right" : "wheel-left")
 }
 function onLockInput(e: Event) {
   wheelLockSetting.set(Number((e.target as HTMLInputElement).value))
@@ -116,6 +120,15 @@ onBeforeUnmount(() => {
         @click="toggleFlick"
       >
         flick
+      </button>
+      <button
+        type="button"
+        class="pill"
+        :title="`Wheel on the ${layout === 'wheel-left' ? 'left' : 'right'}. Tap to swap sides.`"
+        :aria-label="`Wheel on the ${layout === 'wheel-left' ? 'left' : 'right'}. Tap to swap sides.`"
+        @click="toggleLayout"
+      >
+        {{ layout === "wheel-left" ? "wheel ◧" : "wheel ◨" }}
       </button>
       <label class="pill lock" title="Wheel turn, lock to lock">
         lock {{ lockDeg }}°

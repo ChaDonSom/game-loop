@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Touch overlay: steering wheel (bottom left), brake and gas pedals (bottom right), gear pill above the pedals.
+ * Touch overlay: steering wheel at one bottom corner, brake and gas pedals at the other, gear pill above the pedals.
+ * `touchLayout` picks the wheel side. The pedals keep car order in both layouts: brake on the left, gas on the right.
  * Pointer events feed `@/input/touch`. Per-frame visuals are written to the DOM in rAF, not through Vue state.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -23,6 +24,7 @@ import {
   releaseWheel,
   setPedal,
   tapGear,
+  touchLayout,
   touchVisible,
   type PedalName,
 } from "@/input/touch"
@@ -54,6 +56,9 @@ const px = (n: number) => `${n}px`
 const inset = (side: "left" | "right" | "bottom", n: number) => `calc(env(safe-area-inset-${side}) + ${n}px)`
 
 const layout = computed(() => {
+  // Wheel side and pedal side. Each control is placed from its own edge, so mirroring only swaps these two names.
+  const wheelSide = touchLayout.value.value === "wheel-left" ? "left" : "right"
+  const pedalSide = wheelSide === "left" ? "right" : "left"
   const S = shortSide.value
   const isPhone = coarsePointer.matches && S < 500
   const R = S * (isPhone ? PHONE_WHEEL_RADIUS_FRAC : WHEEL_RADIUS_FRAC)
@@ -62,11 +67,16 @@ const layout = computed(() => {
   const pedalW = S * PEDAL_W_FRAC
   const pedalH = S * PEDAL_H_FRAC
   const gap = EDGE_MARGIN
+  // Pedal offsets from the pedal-side edge. Car order (brake left, gas right) puts gas at the outer slot only when
+  // the pedals are on the right.
+  const outerPedal = inset(pedalSide, EDGE_MARGIN)
+  const innerPedal = inset(pedalSide, EDGE_MARGIN + pedalW + gap)
+  const gasOuter = pedalSide === "right"
   return {
     wheel: {
       width: px(hitR * 2),
       height: px(hitR * 2),
-      left: inset("left", wheelInset - hitR),
+      [wheelSide]: inset(wheelSide, wheelInset - hitR),
       bottom: inset("bottom", wheelInset - hitR),
       opacity: CONTROL_OPACITY,
     },
@@ -74,25 +84,25 @@ const layout = computed(() => {
     gas: {
       width: px(pedalW),
       height: px(pedalH),
-      right: inset("right", EDGE_MARGIN),
+      [pedalSide]: gasOuter ? outerPedal : innerPedal,
       bottom: inset("bottom", EDGE_MARGIN),
       opacity: CONTROL_OPACITY,
     },
     brake: {
       width: px(pedalW),
       height: px(pedalH),
-      right: inset("right", EDGE_MARGIN + pedalW + gap),
+      [pedalSide]: gasOuter ? innerPedal : outerPedal,
       bottom: inset("bottom", EDGE_MARGIN),
       opacity: CONTROL_OPACITY,
     },
     gear: {
       width: px(pedalW * 2 + gap),
-      right: inset("right", EDGE_MARGIN),
+      [pedalSide]: inset(pedalSide, EDGE_MARGIN),
       bottom: inset("bottom", EDGE_MARGIN + pedalH + 8),
     },
-    // Bottom half, left of the pedal and gear column (with a margin), so a touch that just misses a pedal never
-    // reaches the wheel.
-    steerZone: { right: inset("right", EDGE_MARGIN * 2 + pedalW * 2 + gap) },
+    // Bottom half, from the wheel edge to the pedal and gear column (with a margin), so a touch that just misses a
+    // pedal never reaches the wheel.
+    steerZone: { [wheelSide]: "0", [pedalSide]: inset(pedalSide, EDGE_MARGIN * 2 + pedalW * 2 + gap) },
   }
 })
 
@@ -110,7 +120,7 @@ let wheelCenter = { x: 0, y: 0, radius: 1 }
 let wheelCaptureEl: HTMLElement | null = null
 
 /**
- * Any pointer-down on the wheel, or in the bottom half of the screen left of the pedals (the steer zone), grabs the
+ * Any pointer-down on the wheel, or in the bottom half of the screen beside the pedals (the steer zone), grabs the
  * wheel, measured from the wheel center. A new touch on the wheel takes over from the current one, so a fast second
  * grab is never dropped (the old touch may not have sent its pointerup yet). A zone touch never takes over.
  */
@@ -454,7 +464,6 @@ const brakeFill = pedalFills.brake
 }
 .steer-zone {
   position: absolute;
-  left: 0;
   bottom: 0;
   height: 50%;
   pointer-events: auto;
