@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Touch overlay: steering wheel at one bottom corner, brake and gas pedals at the other, gear pill above the pedals.
- * `touchLayout` picks the wheel side. The other layout is a mirror image: the gas pedal is always at the outer edge.
+ * `touchLayout` picks the wheel side. The pedals keep car order in both layouts: brake on the left, gas on the right.
  * Pointer events feed `@/input/touch`. Per-frame visuals are written to the DOM in rAF, not through Vue state.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
@@ -67,6 +67,11 @@ const layout = computed(() => {
   const pedalW = S * PEDAL_W_FRAC
   const pedalH = S * PEDAL_H_FRAC
   const gap = EDGE_MARGIN
+  // Pedal offsets from the pedal-side edge. Car order (brake left, gas right) puts gas at the outer slot only when
+  // the pedals are on the right.
+  const outerPedal = inset(pedalSide, EDGE_MARGIN)
+  const innerPedal = inset(pedalSide, EDGE_MARGIN + pedalW + gap)
+  const gasOuter = pedalSide === "right"
   return {
     wheel: {
       width: px(hitR * 2),
@@ -79,14 +84,14 @@ const layout = computed(() => {
     gas: {
       width: px(pedalW),
       height: px(pedalH),
-      [pedalSide]: inset(pedalSide, EDGE_MARGIN),
+      [pedalSide]: gasOuter ? outerPedal : innerPedal,
       bottom: inset("bottom", EDGE_MARGIN),
       opacity: CONTROL_OPACITY,
     },
     brake: {
       width: px(pedalW),
       height: px(pedalH),
-      [pedalSide]: inset(pedalSide, EDGE_MARGIN + pedalW + gap),
+      [pedalSide]: gasOuter ? innerPedal : outerPedal,
       bottom: inset("bottom", EDGE_MARGIN),
       opacity: CONTROL_OPACITY,
     },
